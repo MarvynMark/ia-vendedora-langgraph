@@ -371,7 +371,52 @@ export async function buscarConversa(
     const text = await res.text();
     throw new Error(`[chatwoot] buscarConversa falhou (${res.status}): ${text}`);
   }
-  return res.json();
+  return completarKanbanTask(accountId, await res.json() as Record<string, unknown>);
+}
+
+// 30/11/2026: depois do upgrade do Chatwoot para a 4.20 (fazer.ai), a conversa passou a trazer o
+// card só como { id } — sem board_id, etapa, descrição nem board.steps, e sem kanban_board. Tudo
+// que lia o card de dentro da conversa quebrou em silêncio: o pagamento não achava o card do funil
+// (Natália e Arnald pagaram e o grupo não soube), o agente não movia o lead e o template não
+// levava o card para "Primeira mensagem". Aqui o card completo é buscado e reposto no formato
+// antigo, então os chamadores não precisam saber da mudança.
+export async function buscarKanbanTask(
+  accountId: string | number,
+  taskId: number,
+): Promise<Record<string, unknown>> {
+  const res = await fetchComTimeout(
+    `${urlConta(accountId)}/kanban/tasks/${taskId}`,
+    { method: "GET", headers: headers() },
+  );
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`[chatwoot] buscarKanbanTask falhou (${res.status}): ${text}`);
+  }
+  return await res.json() as Record<string, unknown>;
+}
+
+/** Card "enxuto" ({ id } sem board_id) → busca o completo. Falha na busca mantém o enxuto. */
+export function cardIncompleto(task: unknown): task is { id: number } {
+  if (!task || typeof task !== "object") return false;
+  const t = task as Record<string, unknown>;
+  return typeof t["id"] === "number" && t["board_id"] === undefined;
+}
+
+export async function completarKanbanTask<T extends Record<string, unknown>>(
+  accountId: string | number,
+  conversa: T,
+): Promise<T> {
+  const task = conversa?.["kanban_task"];
+  if (!cardIncompleto(task)) return conversa;
+  try {
+    const completo = await buscarKanbanTask(accountId, task.id);
+    const c = conversa as Record<string, unknown>;
+    c["kanban_task"] = completo;
+    if (!c["kanban_board"] && completo["board"]) c["kanban_board"] = completo["board"];
+  } catch (e) {
+    logger.warn("chatwoot", "Falha ao completar o card da conversa", { taskId: task.id, erro: String(e) });
+  }
+  return conversa;
 }
 
 export async function marcarComoLida(
@@ -787,7 +832,7 @@ export async function buscarConversasDoContato(
   }
 
   const data = await res.json() as { payload: Array<{ id: number; inbox_id: number; kanban_task?: Record<string, unknown> }> };
-  return data.payload ?? [];
+  return Promise.all((data.payload ?? []).map((c) => completarKanbanTask(accountId, c)));
 }
 
 export async function enviarTemplate(
