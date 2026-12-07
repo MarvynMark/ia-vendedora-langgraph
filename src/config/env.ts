@@ -105,6 +105,8 @@ export const env = {
   // Relatório diário do grupo do comercial (lib/relatorio-comercial.ts). Desligado por padrão:
   // liga depois de conferir o texto com `bun run src/scripts/relatorio-comercial.ts`.
   RELATORIO_COMERCIAL_ATIVO: process.env["RELATORIO_COMERCIAL_ATIVO"] === "true",
+  // Limpeza semanal: encerra conversas abertas paradas há 30+ dias (segunda, 4h). Desliga com "false".
+  LIMPEZA_CONVERSAS_ATIVA: process.env["LIMPEZA_CONVERSAS_ATIVA"] !== "false",
   // Nota privada pro atendente na objeção e no fim do follow-up (lib/nota-atendente.ts).
   NOTA_ATENDENTE_ATIVA: process.env["NOTA_ATENDENTE_ATIVA"] !== "false", // ligada por default
 

@@ -27,6 +27,7 @@ import { verificarNoticias } from "./lib/monitor-noticias.ts";
 import { monitorNoticiasRouter } from "./routes/monitor-noticias.ts";
 import { verificarEditais } from "./lib/monitor-edital.ts";
 import { verificarRelatorioDiario } from "./lib/relatorio-comercial.ts";
+import { verificarLimpezaConversas } from "./lib/limpeza-conversas.ts";
 import { monitorEditalRouter } from "./routes/monitor-edital.ts";
 import { obterLogs, obterLogsPagamento } from "./lib/webhook-logger.ts";
 import { marcarEncerrando, aguardarDrenar, processamentosAtivos } from "./lib/processamentos-ativos.ts";
@@ -140,6 +141,16 @@ setInterval(async () => {
     logger.error("relatorio-comercial", "Erro no job do relatório diário:", e);
   }
 }, 5 * 60_000);
+
+// Job: limpeza semanal do Chatwoot — encerra conversas abertas paradas há 30+ dias. Checa a cada
+// 30 min; só age na segunda a partir das 4h (SP), uma vez por semana (trava no banco).
+setInterval(async () => {
+  try {
+    await verificarLimpezaConversas();
+  } catch (e) {
+    logger.error("limpeza-conversas", "Erro no job de limpeza de conversas:", e);
+  }
+}, 30 * 60_000);
 
 // Job: limpar dedup de mensagens processadas (a cada 24h)
 setInterval(async () => {
