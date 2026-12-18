@@ -162,6 +162,30 @@ async function garantirMidiaEntregue(
     }
   }
 
+  // Imagem de entregáveis (5C), ANÚNCIO: "deixa eu te mostrar tudo que tá incluso, vou te mandar uma
+  // imagem e já te explico" é o mensagem_antes da tool — o modelo às vezes escreve essa frase como
+  // resposta e NÃO chama a tool. A frase pós-envio acima não pega esse caso: a lead ficou esperando
+  // a imagem que nunca veio e a conversa morreu ali (conv 19494, 18/12/2026, médica com investe-sim).
+  // Mesmo esquema do áudio: o texto até o anúncio sai antes, como mensagem_antes da imagem.
+  if (
+    !confirmouEntregaveis &&
+    RE_ANUNCIO_IMAGEM.test(txt) &&
+    !toolsChamadas.has("Enviar_imagem_entregaveis")
+  ) {
+    logger.warn("main-agent", "Guarda de mídia: IA anunciou a imagem de entregáveis sem chamar a tool — enviando deterministicamente");
+    const { antes, depois } = dividirNoAnuncio(restante, [RE_ANUNCIO_IMAGEM]);
+    try {
+      const resultado = await enviarImagemEntregaveis(idConta, idConversa, antes || undefined);
+      // Se a imagem já tinha saído antes, a tool não envia o mensagem_antes: o texto fica no restante.
+      if (antes && !resultado.startsWith("Imagem já enviada")) {
+        restante = depois;
+        enviadoAntes.push(antes);
+      }
+    } catch (e) {
+      logger.error("main-agent", "garantirMidiaEntregue (anúncio da imagem) erro:", e);
+    }
+  }
+
   // Vídeo da plataforma (5B): frases pós-envio ("acabei de te enviar o vídeo", "assim que assistir o vídeo")
   const confirmouVideo =
     /(acabei de te enviar|te enviei|assim que.{0,20}assistir).{0,40}v[ií]deo/.test(txt) ||
@@ -229,7 +253,20 @@ const RE_ANUNCIO_AUDIO_2 = /vou te (mandar|enviar|passar) (um )?outro [áa]udio/
  * áudio), `depois` segue no envio normal. Sem anúncio no texto, tudo fica em `depois`.
  */
 export function dividirNoAnuncioDeAudio(texto: string): { antes: string; depois: string } {
-  const m = RE_ANUNCIO_AUDIO_2.exec(texto) ?? RE_ANUNCIO_AUDIO_1.exec(texto);
+  return dividirNoAnuncio(texto, [RE_ANUNCIO_AUDIO_2, RE_ANUNCIO_AUDIO_1]);
+}
+
+// Anúncio da imagem de entregáveis: a frase do roteiro (mensagem_antes da tool) e variações.
+export const RE_ANUNCIO_IMAGEM =
+  /vou te (mandar|enviar|mostrar) (uma |a )?imagem|te mostrar (tudo )?(o )?que (t[áa]|est[áa]) inclus[oa]/i;
+
+/** Separa o texto no fim da frase que contém o primeiro anúncio encontrado (na ordem dada). */
+export function dividirNoAnuncio(texto: string, anuncios: RegExp[]): { antes: string; depois: string } {
+  let m: RegExpExecArray | null = null;
+  for (const re of anuncios) {
+    m = re.exec(texto);
+    if (m) break;
+  }
   if (!m) return { antes: "", depois: texto };
   const resto = texto.slice(m.index);
   const fim = resto.search(/[.!?…](\s|$)/);
