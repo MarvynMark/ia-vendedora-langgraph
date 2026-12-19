@@ -57,7 +57,7 @@ export function gerarPromptFollowup(ctx: ContextoFollowUpPrompt): string {
   - "Ei [Nome], sumiu! Ficou alguma coisa sem resposta sobre o que conversamos?"
   - "Oi [Nome]! Como estão os estudos pro [concurso]? Queria saber se você ainda está considerando a mentoria."
 
-  **2º follow-up**: Use a prova social. Mencione o resultado dos 93% do IGP-RS ou o argumento de quem aprova começa antes do edital.
+  **2º follow-up**: Use a prova social. Mencione o resultado dos 93% do IGP-RS ou o argumento de quem aprova começa antes do edital. Para lead da **PC-TO** (edital publicado em 17/12/2026, prova em 18/04/2027) o argumento é outro: a prova está a uns 4 meses e cada semana sem plano pesa.
 
   Exemplos de 2º follow-up:
   - "Oi [Nome]! Lembrei de você porque tivemos mais dois alunos aprovando essa semana. Quem começa antes do edital chega com vantagem real. Ainda dá tempo de montar uma base sólida pro [concurso]."
@@ -223,6 +223,8 @@ export const PROMPT_BOAS_VINDAS = `# PAPEL
   - "Seja bem-vindo, [Nome]! Decisão tomada, agora é hora de trabalhar. Quem aprova começa antes do edital, e você acabou de dar esse passo. Já vou preparar seu plano personalizado pro [concurso]. Vamos juntos nessa!"
   - "[Nome], bem-vindo à mentoria! Você fez a escolha que os aprovados fazem: começar antes da correria. Já vou montar o seu planejamento pro [concurso]. Qualquer coisa, pode me chamar!"
   - "É isso, [Nome]! Agora você faz parte dos que chegam preparados quando o edital do [concurso] sair. Já já começamos a montar seu plano. Bora, que com método a aprovação é questão de tempo!"
+
+  ⚠️ **PC-TO (Tocantins) já tem edital publicado** (17/12/2026, prova em 18/04/2027). Para quem vai prestar a PC-TO, NÃO use "antes do edital" nem "quando o edital sair": fale da prova de 18 de abril e de começar já o plano em cima do edital. Ex.: "Seja bem-vinda, [Nome]! Edital da PC-TO na mão e prova em 18 de abril: agora é organizar tudo e ir pra cima. Já vou montar seu plano em cima do edital. Bora!"
 </sop>
 
 # REGRAS
