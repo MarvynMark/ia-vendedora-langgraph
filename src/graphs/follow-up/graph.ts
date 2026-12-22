@@ -499,14 +499,18 @@ async function agenteLembrete(state: FollowUpStateType) {
 // Substituiu as páginas "primeiros-passos-perito/medico" (que hoje redirecionam para esta).
 export const LINK_ONBOARDING = "https://lp.mentoriavestigium.com.br/onboarding";
 export const LINK_ONBOARDING_ESTRATEGIA = "https://lp.mentoriavestigium.com.br/onboarding-estrategia";
+// Médico (22/12/2026): inclui o Estratégia e mostra também a Dra. Natália e os grupos do Telegram.
+export const LINK_ONBOARDING_MEDICO = "https://lp.mentoriavestigium.com.br/onboarding-medico";
 
 // O plano vem do webhook de pagamento, que grava no card o nome da oferta
 // ("💳 - Plano: Mentoria Vestigium - Médico Legista - 12 meses"). Só a linha do plano é
 // analisada: o resto da description carrega marcadores de follow-up que poderiam dar falso
-// positivo. Tem Estratégia: plano com "Estratégia" ou "Premium" no nome, e todo médico.
+// positivo. Médico tem link próprio (já com Estratégia); nos demais, tem Estratégia o plano com
+// "Estratégia" ou "Premium" no nome.
 export function linkOnboarding(description: string): string {
   const linhaPlano = description.match(/Plano:\s*(.+)/i)?.[1] ?? "";
-  return /estrat[ée]gia|premium|m[ée]dic|legista/i.test(linhaPlano)
+  if (/m[ée]dic|legista/i.test(linhaPlano)) return LINK_ONBOARDING_MEDICO;
+  return /estrat[ée]gia|premium/i.test(linhaPlano)
     ? LINK_ONBOARDING_ESTRATEGIA
     : LINK_ONBOARDING;
 }
@@ -523,8 +527,13 @@ export function linkOnboarding(description: string): string {
 // Quando `status` disser SINCRONIZADO para os dois, troque para true.
 export const TEMPLATES_ONBOARDING_SINCRONIZADOS = true;
 
+// Mesma ponte para o template de médico: enquanto o Chatwoot não o sincronizar, fora da janela
+// o médico recebe o de Estratégia. Quando `status` disser SINCRONIZADO, troque para true.
+export const TEMPLATE_MEDICO_SINCRONIZADO = false;
+
 export function templateBoasVindas(link: string): string {
-  const estrategia = link === LINK_ONBOARDING_ESTRATEGIA;
+  if (link === LINK_ONBOARDING_MEDICO && TEMPLATE_MEDICO_SINCRONIZADO) return "boas_vindas_onboarding_medico";
+  const estrategia = link === LINK_ONBOARDING_ESTRATEGIA || link === LINK_ONBOARDING_MEDICO;
   if (!TEMPLATES_ONBOARDING_SINCRONIZADOS) return estrategia ? "boas_vindas_medico" : "boas_vindas_perito";
   return estrategia ? "boas_vindas_onboarding_estrat" : "boas_vindas_onboarding";
 }
