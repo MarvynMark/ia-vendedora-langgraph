@@ -529,7 +529,7 @@ export const TEMPLATES_ONBOARDING_SINCRONIZADOS = true;
 
 // Mesma ponte para o template de médico: enquanto o Chatwoot não o sincronizar, fora da janela
 // o médico recebe o de Estratégia. Quando `status` disser SINCRONIZADO, troque para true.
-export const TEMPLATE_MEDICO_SINCRONIZADO = false;
+export const TEMPLATE_MEDICO_SINCRONIZADO = true;
 
 export function templateBoasVindas(link: string): string {
   if (link === LINK_ONBOARDING_MEDICO && TEMPLATE_MEDICO_SINCRONIZADO) return "boas_vindas_onboarding_medico";
